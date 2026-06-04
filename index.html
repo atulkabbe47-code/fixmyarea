@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FixMyArea AI — Community Problem Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0f0d;--surface:#111a15;--surface2:#162019;--border:#1e2e22;
+  --accent:#2dff7a;--accent2:#ff4f2b;--accent3:#ffd84a;
+  --text:#e8f0ea;--muted:#6b8070;--card:#131d16;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:300;overflow-x:hidden;cursor:none}
+.cursor{width:12px;height:12px;background:var(--accent);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;transition:transform .15s ease;mix-blend-mode:difference}
+.cursor-ring{width:36px;height:36px;border:1.5px solid var(--accent);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;opacity:.5}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:1000;opacity:.4}
+
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;padding:1.4rem 3rem;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(10,15,13,.92);backdrop-filter:blur(16px);z-index:100}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.25rem;color:var(--accent);letter-spacing:-.02em;display:flex;align-items:center;gap:.5rem}
+.logo-dot{width:8px;height:8px;background:var(--accent2);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.6}}
+.nav-links{display:flex;gap:2.5rem;list-style:none}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.88rem;font-weight:400;transition:color .2s;letter-spacing:.02em}
+.nav-links a:hover{color:var(--text)}
+.nav-right{display:flex;gap:.8rem;align-items:center}
+.nav-cta{background:var(--accent);color:#000;border:none;padding:.55rem 1.4rem;font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;border-radius:2px;cursor:none;letter-spacing:.04em;transition:all .2s}
+.nav-cta:hover{background:#fff;transform:translateY(-1px)}
+.nav-mycmp{background:transparent;color:var(--accent);border:1px solid rgba(45,255,122,.3);padding:.55rem 1.2rem;font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;border-radius:2px;cursor:none;letter-spacing:.04em;transition:all .2s}
+.nav-mycmp:hover{background:rgba(45,255,122,.08);border-color:var(--accent)}
+
+/* HERO */
+.hero{min-height:92vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:5rem 3rem 3rem;gap:4rem;position:relative;overflow:hidden}
+.hero-bg-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:60px 60px;opacity:.4}
+.hero-glow{position:absolute;width:500px;height:500px;background:radial-gradient(circle,rgba(45,255,122,.12) 0%,transparent 70%);top:-100px;right:100px;pointer-events:none}
+.hero-glow2{position:absolute;width:300px;height:300px;background:radial-gradient(circle,rgba(255,79,43,.08) 0%,transparent 70%);bottom:0;left:200px;pointer-events:none}
+.hero-left{position:relative;z-index:2}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;background:rgba(45,255,122,.08);border:1px solid rgba(45,255,122,.2);padding:.35rem .9rem;border-radius:2px;font-size:.76rem;letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin-bottom:1.8rem;animation:fadeUp .6s ease both}
+.badge-dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:pulse 1.5s infinite}
+h1{font-family:'Syne',sans-serif;font-size:clamp(2.8rem,5vw,4.2rem);font-weight:800;line-height:1.05;letter-spacing:-.03em;margin-bottom:1.5rem;animation:fadeUp .6s .1s ease both}
+h1 .highlight{color:var(--accent);position:relative;display:inline-block}
+h1 .highlight::after{content:'';position:absolute;left:0;bottom:4px;right:0;height:3px;background:var(--accent2);transform:scaleX(0);transform-origin:left;animation:lineIn .8s .8s ease forwards}
+@keyframes lineIn{to{transform:scaleX(1)}}
+.hero-desc{color:var(--muted);font-size:1.05rem;line-height:1.75;max-width:480px;margin-bottom:2.5rem;animation:fadeUp .6s .2s ease both}
+.hero-actions{display:flex;gap:1rem;align-items:center;animation:fadeUp .6s .3s ease both}
+.btn-primary{background:var(--accent);color:#000;padding:.85rem 2rem;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;border:none;border-radius:2px;cursor:none;letter-spacing:.04em;transition:all .2s;box-shadow:0 0 30px rgba(45,255,122,.25)}
+.btn-primary:hover{background:#fff;box-shadow:0 0 50px rgba(45,255,122,.4);transform:translateY(-2px)}
+.btn-ghost{background:transparent;color:var(--muted);padding:.85rem 1.5rem;font-size:.88rem;border:1px solid var(--border);border-radius:2px;cursor:none;transition:all .2s}
+.btn-ghost:hover{border-color:var(--muted);color:var(--text)}
+.hero-stats{display:flex;gap:2.5rem;margin-top:3.5rem;animation:fadeUp .6s .4s ease both}
+.stat-item{display:flex;flex-direction:column;gap:.2rem}
+.stat-num{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--text)}
+.stat-num span{color:var(--accent)}
+.stat-label{font-size:.76rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+/* UPLOAD CARD */
+.hero-right{position:relative;z-index:2;animation:fadeUp .6s .2s ease both}
+.upload-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:2rem;position:relative;overflow:hidden}
+.upload-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent3))}
+.upload-zone{border:2px dashed var(--border);border-radius:4px;padding:2.5rem;text-align:center;cursor:none;transition:all .3s;position:relative}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--accent);background:rgba(45,255,122,.04)}
+.upload-icon{font-size:2.5rem;margin-bottom:1rem;display:block}
+.upload-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;margin-bottom:.4rem}
+.upload-sub{font-size:.8rem;color:var(--muted)}
+#file-input{display:none}
+#preview-container{display:none;margin-top:1rem}
+#preview-img{width:100%;border-radius:4px;max-height:200px;object-fit:cover}
+#ai-result{display:none;margin-top:1.2rem}
+.result-chip{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .8rem;border-radius:2px;font-size:.78rem;font-family:'Syne',sans-serif;font-weight:700;letter-spacing:.05em}
+.result-chip.high{background:rgba(255,79,43,.15);color:var(--accent2);border:1px solid rgba(255,79,43,.3)}
+.result-chip.medium{background:rgba(255,216,74,.12);color:var(--accent3);border:1px solid rgba(255,216,74,.3)}
+.result-chip.low{background:rgba(45,255,122,.1);color:var(--accent);border:1px solid rgba(45,255,122,.2)}
+.analysis-box{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:4px;padding:1rem;margin-top:.8rem;font-size:.85rem;line-height:1.6;color:var(--muted)}
+.analysis-box strong{color:var(--text)}
+.complaint-text{background:rgba(45,255,122,.05);border:1px solid rgba(45,255,122,.15);border-radius:4px;padding:.9rem;font-size:.82rem;font-style:italic;color:var(--text);margin-top:.6rem;line-height:1.65}
+.submit-btn{width:100%;margin-top:1rem;background:var(--accent);color:#000;border:none;padding:.85rem;font-family:'Syne',sans-serif;font-weight:800;font-size:.9rem;border-radius:2px;cursor:none;letter-spacing:.04em;transition:all .2s;display:none}
+.submit-btn:hover{background:#fff}
+.submit-btn.visible{display:block}
+.analyzing{display:none;text-align:center;padding:1rem;color:var(--muted);font-size:.85rem}
+.analyzing.active{display:block}
+.dots span{animation:blink 1.2s infinite;display:inline-block}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:0}40%{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+/* AI Error */
+.ai-error{background:rgba(255,79,43,.08);border:1px solid rgba(255,79,43,.25);border-radius:4px;padding:.9rem;font-size:.82rem;color:var(--accent2);margin-top:.8rem;display:none;line-height:1.6}
+
+/* SECTIONS */
+.section{padding:7rem 3rem;border-top:1px solid var(--border)}
+.section-label{font-size:.72rem;letter-spacing:.18em;color:var(--accent);text-transform:uppercase;margin-bottom:1rem;font-weight:500}
+.section-title{font-family:'Syne',sans-serif;font-size:clamp(2rem,4vw,3rem);font-weight:800;letter-spacing:-.03em;margin-bottom:1rem;line-height:1.1}
+.section-sub{color:var(--muted);max-width:500px;font-size:1rem;line-height:1.7;margin-bottom:4rem}
+
+/* HOW IT WORKS */
+.steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border)}
+.step-card{background:var(--card);padding:2rem 1.8rem;position:relative;transition:background .3s;overflow:hidden}
+.step-card:hover{background:var(--surface2)}
+.step-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .4s ease}
+.step-card:hover::before{transform:scaleX(1)}
+.step-num{font-family:'Syne',sans-serif;font-size:3.5rem;font-weight:800;color:var(--border);line-height:1;margin-bottom:1.2rem;transition:color .3s}
+.step-card:hover .step-num{color:rgba(45,255,122,.2)}
+.step-icon{font-size:1.8rem;margin-bottom:.8rem;display:block}
+.step-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:.6rem}
+.step-desc{color:var(--muted);font-size:.85rem;line-height:1.65}
+
+/* FEATURES */
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.feature-card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:2rem;transition:all .3s;position:relative;overflow:hidden}
+.feature-card:hover{border-color:rgba(45,255,122,.3);transform:translateY(-4px)}
+.feature-card.accent-red:hover{border-color:rgba(255,79,43,.4)}
+.feature-card.accent-yellow:hover{border-color:rgba(255,216,74,.4)}
+.feature-icon{width:48px;height:48px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:1.2rem}
+.icon-green{background:rgba(45,255,122,.1)}
+.icon-red{background:rgba(255,79,43,.1)}
+.icon-yellow{background:rgba(255,216,74,.1)}
+.icon-blue{background:rgba(74,160,255,.1)}
+.feature-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:.6rem}
+.feature-desc{color:var(--muted);font-size:.85rem;line-height:1.65}
+
+/* DASHBOARD */
+.dashboard-section{padding:7rem 3rem;border-top:1px solid var(--border)}
+.dashboard-wrap{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.4)}
+.dashboard-topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.win-btns{display:flex;gap:6px}
+.win-btn{width:12px;height:12px;border-radius:50%}
+.win-btn.r{background:#ff5f57}.win-btn.y{background:#ffbd2e}.win-btn.g{background:#28ca42}
+.dash-title{font-family:'Syne',sans-serif;font-size:.82rem;color:var(--muted)}
+.dashboard-body{display:grid;grid-template-columns:280px 1fr}
+.dash-sidebar{border-right:1px solid var(--border);padding:1.5rem}
+.dash-nav-item{display:flex;align-items:center;gap:.8rem;padding:.65rem .8rem;border-radius:3px;margin-bottom:2px;font-size:.85rem;color:var(--muted);cursor:none;transition:all .2s}
+.dash-nav-item.active{background:rgba(45,255,122,.1);color:var(--accent)}
+.dash-nav-item:hover:not(.active){background:rgba(255,255,255,.04);color:var(--text)}
+.dash-icon{font-size:1rem;width:20px}
+.dash-main{padding:1.5rem}
+.dash-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1.2rem}
+.kpi-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.4rem}
+.kpi-val{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800}
+.kpi-val.green{color:var(--accent)}.kpi-val.red{color:var(--accent2)}.kpi-val.yellow{color:var(--accent3)}
+.kpi-change{font-size:.72rem;color:var(--muted);margin-top:.2rem}
+.complaints-table{width:100%;border-collapse:collapse}
+.complaints-table th{text-align:left;font-size:.72rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;padding:.5rem .8rem;border-bottom:1px solid var(--border)}
+.complaints-table td{padding:.75rem .8rem;font-size:.82rem;border-bottom:1px solid rgba(255,255,255,.03)}
+.status-pill{display:inline-block;padding:.2rem .6rem;border-radius:2px;font-size:.7rem;font-family:'Syne',sans-serif;font-weight:700;letter-spacing:.06em}
+.pill-pending{background:rgba(255,216,74,.12);color:var(--accent3)}
+.pill-resolved{background:rgba(45,255,122,.1);color:var(--accent)}
+.pill-review{background:rgba(255,79,43,.1);color:var(--accent2)}
+.priority-badge{display:inline-flex;align-items:center;gap:3px;font-size:.7rem;font-weight:600}
+.p-high{color:var(--accent2)}.p-med{color:var(--accent3)}.p-low{color:var(--accent)}
+
+/* MY COMPLAINTS SECTION */
+.my-complaints-section{padding:7rem 3rem;border-top:1px solid var(--border);background:var(--surface)}
+.my-complaints-wrap{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.4)}
+.my-topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.my-topbar-left{display:flex;align-items:center;gap:1rem}
+.my-title{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;color:var(--text)}
+.my-badge-count{background:rgba(45,255,122,.12);color:var(--accent);border:1px solid rgba(45,255,122,.25);border-radius:2px;padding:.15rem .5rem;font-family:'Syne',sans-serif;font-size:.72rem;font-weight:800}
+.my-filter-btns{display:flex;gap:.5rem}
+.filter-btn{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:2px;padding:.3rem .8rem;font-size:.75rem;cursor:none;transition:all .2s;font-family:'Syne',sans-serif;font-weight:600}
+.filter-btn.active,.filter-btn:hover{background:rgba(45,255,122,.08);color:var(--accent);border-color:rgba(45,255,122,.3)}
+.my-empty{text-align:center;padding:4rem 2rem;color:var(--muted)}
+.my-empty-icon{font-size:3rem;margin-bottom:1rem;display:block;opacity:.4}
+.my-empty-text{font-size:.9rem;margin-bottom:.4rem}
+.my-empty-sub{font-size:.8rem;opacity:.6}
+#my-complaints-body{min-height:200px}
+.my-complaint-row{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:1rem;padding:1rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.03);transition:background .2s}
+.my-complaint-row:hover{background:rgba(255,255,255,.02)}
+.my-complaint-emoji{font-size:1.4rem;width:40px;height:40px;background:var(--surface2);border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.my-complaint-info{}
+.my-complaint-type{font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;margin-bottom:.2rem}
+.my-complaint-meta{font-size:.75rem;color:var(--muted)}
+.my-complaint-ticket{font-family:'Syne',sans-serif;font-size:.72rem;color:var(--muted);font-weight:600}
+.my-pts-earned{font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);font-size:.9rem;white-space:nowrap}
+.my-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:var(--border)}
+.my-kpi{background:var(--surface2);padding:1.2rem 1.5rem;text-align:center}
+.my-kpi-val{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--accent)}
+.my-kpi-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:.2rem}
+
+/* MAP */
+.map-section{padding:7rem 3rem;border-top:1px solid var(--border)}
+.map-container{position:relative;background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden;height:420px}
+.map-placeholder{width:100%;height:100%;background:linear-gradient(rgba(22,32,25,.7),rgba(22,32,25,.7)),repeating-linear-gradient(0deg,transparent,transparent 40px,rgba(45,255,122,.06) 40px,rgba(45,255,122,.06) 41px),repeating-linear-gradient(90deg,transparent,transparent 40px,rgba(45,255,122,.06) 40px,rgba(45,255,122,.06) 41px);display:flex;align-items:center;justify-content:center;font-size:.85rem;color:var(--muted);flex-direction:column;gap:.5rem}
+.map-pin{position:absolute;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;cursor:none;animation:pinPulse 3s infinite}
+@keyframes pinPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.map-pin::after{content:'';position:absolute;width:40px;height:40px;border-radius:50%;border:2px solid currentColor;animation:ripple 2.5s infinite;opacity:0}
+@keyframes ripple{0%{transform:scale(.6);opacity:.5}100%{transform:scale(1.4);opacity:0}}
+.pin-red{background:rgba(255,79,43,.2);color:var(--accent2);border:1px solid rgba(255,79,43,.4)}
+.pin-yellow{background:rgba(255,216,74,.2);color:var(--accent3);border:1px solid rgba(255,216,74,.4)}
+.pin-green{background:rgba(45,255,122,.2);color:var(--accent);border:1px solid rgba(45,255,122,.4)}
+.map-legend{position:absolute;bottom:1rem;left:1rem;background:rgba(10,15,13,.9);border:1px solid var(--border);border-radius:4px;padding:.8rem 1rem;display:flex;flex-direction:column;gap:.4rem}
+.legend-item{display:flex;align-items:center;gap:.5rem;font-size:.75rem;color:var(--muted)}
+.legend-dot{width:8px;height:8px;border-radius:50%}
+
+/* CATEGORIES */
+.categories-section{padding:7rem 3rem;border-top:1px solid var(--border)}
+.cats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border)}
+.cat-card{background:var(--card);padding:1.8rem;display:flex;flex-direction:column;gap:.6rem;transition:background .2s;position:relative;overflow:hidden}
+.cat-card:hover{background:var(--surface2)}
+.cat-emoji{font-size:2rem}
+.cat-name{font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem}
+.cat-count{font-size:.78rem;color:var(--muted)}
+.cat-bar{height:3px;background:var(--border);border-radius:2px;margin-top:.5rem;overflow:hidden}
+.cat-bar-fill{height:100%;border-radius:2px;transition:width .8s ease}
+.fill-red{background:var(--accent2)}.fill-yellow{background:var(--accent3)}.fill-green{background:var(--accent)}.fill-blue{background:#4aa0ff}
+
+/* REWARDS */
+.points-section{padding:7rem 3rem;border-top:1px solid var(--border);background:var(--surface)}
+.points-grid{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center}
+.leaderboard{background:var(--card);border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.lb-header{background:var(--surface2);padding:1rem 1.5rem;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;border-bottom:1px solid var(--border)}
+.lb-row{display:flex;align-items:center;gap:1rem;padding:.9rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.03);transition:background .2s}
+.lb-row:hover{background:rgba(255,255,255,.02)}
+.lb-rank{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;width:28px;color:var(--border)}
+.lb-rank.gold{color:var(--accent3)}.lb-rank.silver{color:#8fa0a0}.lb-rank.bronze{color:#b07040}
+.lb-avatar{width:36px;height:36px;border-radius:50%;font-size:1.2rem;display:flex;align-items:center;justify-content:center;background:var(--surface2)}
+.lb-info{flex:1}
+.lb-name{font-size:.88rem;font-weight:500}
+.lb-area{font-size:.74rem;color:var(--muted)}
+.lb-pts{font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);font-size:.95rem}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:3rem;display:flex;align-items:center;justify-content:space-between}
+.footer-logo{font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);font-size:1.1rem}
+.footer-links{display:flex;gap:2rem}
+.footer-links a{color:var(--muted);font-size:.82rem;text-decoration:none;transition:color .2s}
+.footer-links a:hover{color:var(--text)}
+.footer-copy{font-size:.78rem;color:var(--muted)}
+
+/* MODALS */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:500;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:2.5rem;max-width:480px;width:90%;animation:fadeUp .3s ease;position:relative}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:6px 6px 0 0}
+.modal-close{position:absolute;top:1rem;right:1rem;background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:none;transition:color .2s}
+.modal-close:hover{color:var(--text)}
+.modal-icon{font-size:2.5rem;margin-bottom:1rem}
+.modal-title{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;margin-bottom:.5rem}
+.modal-desc{color:var(--muted);font-size:.88rem;line-height:1.65;margin-bottom:1.5rem}
+.modal-info{background:rgba(45,255,122,.07);border:1px solid rgba(45,255,122,.15);border-radius:4px;padding:1rem;font-size:.83rem;line-height:1.7;color:var(--text)}
+.modal-info strong{color:var(--accent)}
+.modal-actions{display:flex;gap:.8rem;margin-top:1.5rem}
+
+/* NOTIFICATIONS */
+.notif{position:fixed;bottom:2rem;right:2rem;background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1rem 1.4rem;font-size:.85rem;z-index:600;max-width:340px;transform:translateY(100px);opacity:0;transition:all .4s ease;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.notif.show{transform:translateY(0);opacity:1}
+.notif.notif-success{border-left:3px solid var(--accent)}
+.notif.notif-info{border-left:3px solid var(--accent3)}
+.notif.notif-error{border-left:3px solid var(--accent2)}
+.notif-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.82rem;margin-bottom:.2rem;color:var(--text)}
+.notif-body{color:var(--muted);font-size:.8rem}
+
+/* TOAST POINTS */
+.pts-toast{position:fixed;top:5rem;right:2rem;background:rgba(45,255,122,.12);border:1px solid rgba(45,255,122,.3);border-radius:4px;padding:.6rem 1rem;font-family:'Syne',sans-serif;font-weight:800;font-size:.9rem;color:var(--accent);z-index:601;transform:translateY(-20px);opacity:0;transition:all .4s ease}
+.pts-toast.show{transform:translateY(0);opacity:1}
+
+/* HEATMAP VIEW */
+.heatmap-section{padding:0 3rem 7rem;border-top:none}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  nav{padding:1rem 1.5rem}
+  .nav-links{display:none}
+  .hero{grid-template-columns:1fr;padding:3rem 1.5rem}
+  .hero-right{display:none}
+  .steps-grid{grid-template-columns:1fr 1fr}
+  .features-grid{grid-template-columns:1fr}
+  .dashboard-body{grid-template-columns:1fr}
+  .dash-sidebar{display:none}
+  .cats-grid{grid-template-columns:1fr 1fr}
+  .points-grid{grid-template-columns:1fr}
+  .my-kpis{grid-template-columns:1fr 1fr}
+  .my-complaint-row{grid-template-columns:auto 1fr auto}
+  .section,.dashboard-section,.map-section,.categories-section,.points-section,.my-complaints-section{padding:4rem 1.5rem}
+  footer{flex-direction:column;gap:1.5rem;text-align:center}
+  .dash-kpis{grid-template-columns:1fr}
+}
+
+/* Sidebar active view switching */
+.dash-panel{display:none}
+.dash-panel.active{display:block}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="logo"><div class="logo-dot"></div>FixMyArea AI</div>
+  <ul class="nav-links">
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#dashboard">Dashboard</a></li>
+    <li><a href="#map">Live Map</a></li>
+    <li><a href="#rewards">Rewards</a></li>
+    <li><a href="#my-complaints">My Complaints</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="nav-mycmp" onclick="document.getElementById('my-complaints').scrollIntoView({behavior:'smooth'})">📋 My Complaints</button>
+    <button class="nav-cta" onclick="document.getElementById('upload-zone').scrollIntoView({behavior:'smooth'})">REPORT AN ISSUE</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+  <div class="hero-left">
+    <div class="hero-badge"><div class="badge-dot"></div>AI-Powered Civic Platform</div>
+    <h1>Fix Your City.<br>One <span class="highlight">Upload</span><br>At A Time.</h1>
+    <p class="hero-desc">Upload a photo of any public issue — pothole, broken light, garbage overflow. Our AI identifies it, locates it, and auto-files a complaint to the right government department.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.getElementById('upload-zone').scrollIntoView({behavior:'smooth'})">📸 Report a Problem</button>
+      <button class="btn-ghost" onclick="document.getElementById('dashboard').scrollIntoView({behavior:'smooth'})">View Dashboard →</button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label">Issues Reported</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="stat-rate">0<span>%</span></div>
+        <div class="stat-label">Resolution Rate</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">24<span>h</span></div>
+        <div class="stat-label">Avg Response Time</div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="upload-card">
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;margin-bottom:1.2rem;">Try It Now — Upload a Photo</div>
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <span class="upload-icon">📷</span>
+        <div class="upload-title">Drop image here or click to upload</div>
+        <div class="upload-sub">Supports JPG, PNG, WEBP • Max 10MB</div>
+        <input type="file" id="file-input" accept="image/*" onchange="handleUpload(event)"/>
+      </div>
+      <div id="preview-container"><img id="preview-img" alt="Preview"/></div>
+      <div class="analyzing" id="analyzing">
+        <div>🤖 AI is analyzing your image<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>
+        <div style="font-size:.75rem;margin-top:.4rem;opacity:.6">Using Claude Vision to detect civic issues...</div>
+      </div>
+      <div class="ai-error" id="ai-error">⚠️ <span id="ai-error-msg"></span></div>
+      <div id="ai-result">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem;">
+          <div style="font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;">AI Detection Result</div>
+          <span id="priority-chip" class="result-chip"></span>
+        </div>
+        <div class="analysis-box">
+          <strong>Issue Type:</strong> <span id="issue-type">—</span><br/>
+          <strong>Location:</strong> <span id="issue-location">Detecting...</span><br/>
+          <strong>Department:</strong> <span id="issue-dept">—</span><br/>
+          <strong>AI Confidence:</strong> <span id="issue-confidence">—</span>
+        </div>
+        <div style="font-family:'Syne',sans-serif;font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:.8rem;margin-bottom:.3rem;">Generated Complaint</div>
+        <div class="complaint-text" id="complaint-text">—</div>
+      </div>
+      <button class="submit-btn" id="submit-btn" onclick="fileComplaint()">⚡ FILE OFFICIAL COMPLAINT</button>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-label">Process</div>
+    <div class="section-title">How FixMyArea Works</div>
+    <div class="section-sub">From photo to official complaint in under 60 seconds. No forms. No confusion. No wrong departments.</div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <span class="step-icon">📸</span>
+        <div class="step-name">Upload Photo or Video</div>
+        <div class="step-desc">Take a photo of any public issue — potholes, broken lights, garbage, water leakage, open manholes.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <span class="step-icon">🤖</span>
+        <div class="step-name">AI Identifies the Problem</div>
+        <div class="step-desc">Claude Vision AI instantly classifies the issue type, severity, and urgency score with high accuracy.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <span class="step-icon">📍</span>
+        <div class="step-name">Location Auto-Detected</div>
+        <div class="step-desc">GPS data pins the exact location on the map. No manual address typing needed.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">04</div>
+        <span class="step-icon">📨</span>
+        <div class="step-name">Complaint Filed & Tracked</div>
+        <div class="step-desc">An official complaint is generated and routed to the correct government department automatically.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" style="border-top:1px solid var(--border);">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-label">Features</div>
+    <div class="section-title">Everything Built In</div>
+    <div class="section-sub">A complete civic tech platform that handles the whole complaint lifecycle.</div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon icon-green">🧠</div>
+        <div class="feature-name">AI Image Detection</div>
+        <div class="feature-desc">Claude Vision AI identifies 20+ types of civic issues with high accuracy from any photo in real-time.</div>
+      </div>
+      <div class="feature-card accent-red">
+        <div class="feature-icon icon-red">🚨</div>
+        <div class="feature-name">Priority Scoring</div>
+        <div class="feature-desc">AI assigns HIGH / MEDIUM / LOW urgency. Open manholes get escalated instantly. Graffiti can wait.</div>
+      </div>
+      <div class="feature-card accent-yellow">
+        <div class="feature-icon icon-yellow">📝</div>
+        <div class="feature-name">Auto Complaint Generator</div>
+        <div class="feature-desc">Officially formatted complaint text is created automatically — ready to be filed, no writing needed.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon icon-blue">🗺️</div>
+        <div class="feature-name">Smart Location Mapping</div>
+        <div class="feature-desc">GPS + OpenStreetMap pins each issue precisely. Heatmaps show problem hotspots across your city.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon icon-green">📊</div>
+        <div class="feature-name">Public Transparency Dashboard</div>
+        <div class="feature-desc">Every citizen can see pending, in-review, and resolved complaints. Zero hiding. Full accountability.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon icon-yellow">🏆</div>
+        <div class="feature-name">Citizen Reward Points</div>
+        <div class="feature-desc">Earn points for verified reports. Climb the leaderboard. Become your area's top civic contributor.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section class="dashboard-section" id="dashboard">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-label">Transparency</div>
+    <div class="section-title">Public Dashboard</div>
+    <div class="section-sub">Real-time visibility into every complaint — who filed it, where it is, and when it was resolved.</div>
+    <div class="dashboard-wrap">
+      <div class="dashboard-topbar">
+        <div class="win-btns"><div class="win-btn r"></div><div class="win-btn y"></div><div class="win-btn g"></div></div>
+        <div class="dash-title">FixMyArea — Belgaum District Dashboard</div>
+        <div style="font-size:.75rem;color:var(--muted);" id="dash-last-updated">Live • No complaints yet</div>
+      </div>
+      <div class="dashboard-body">
+        <div class="dash-sidebar">
+          <div style="font-size:.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:1rem;">Navigation</div>
+          <div class="dash-nav-item active" onclick="switchDashView('all',this)"><span class="dash-icon">📋</span> All Complaints</div>
+          <div class="dash-nav-item" onclick="switchDashView('high',this)"><span class="dash-icon">⚡</span> High Priority</div>
+          <div class="dash-nav-item" onclick="switchDashView('pending',this)"><span class="dash-icon">⏳</span> Pending</div>
+          <div class="dash-nav-item" onclick="switchDashView('resolved',this)"><span class="dash-icon">✅</span> Resolved</div>
+          <div style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--border);">
+            <div style="font-size:.7rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:1rem;">Departments</div>
+            <div class="dash-nav-item" onclick="switchDashView('pwd',this)"><span class="dash-icon">🛣️</span> PWD — Roads</div>
+            <div class="dash-nav-item" onclick="switchDashView('bescom',this)"><span class="dash-icon">💡</span> BESCOM — Lights</div>
+            <div class="dash-nav-item" onclick="switchDashView('bbmp',this)"><span class="dash-icon">♻️</span> BBMP — Waste</div>
+            <div class="dash-nav-item" onclick="switchDashView('bwssb',this)"><span class="dash-icon">💧</span> BWSSB — Water</div>
+          </div>
+        </div>
+        <div class="dash-main">
+          <div class="dash-kpis">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Reported</div>
+              <div class="kpi-val green" id="kpi-total">0</div>
+              <div class="kpi-change" id="kpi-total-sub">No complaints yet</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Pending Review</div>
+              <div class="kpi-val yellow" id="kpi-pending">0</div>
+              <div class="kpi-change" id="kpi-pending-sub">Start reporting issues</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Resolved</div>
+              <div class="kpi-val red" id="kpi-resolved">0</div>
+              <div class="kpi-change" id="kpi-resolved-sub">0% resolution rate</div>
+            </div>
+          </div>
+          <table class="complaints-table">
+            <thead>
+              <tr>
+                <th>Issue</th>
+                <th>Location</th>
+                <th>Priority</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>Filed</th>
+              </tr>
+            </thead>
+            <tbody id="complaints-tbody">
+              <tr>
+                <td colspan="6" style="text-align:center;padding:3rem;color:var(--muted);">
+                  <div style="font-size:2rem;margin-bottom:.8rem;opacity:.3">📋</div>
+                  <div style="font-size:.88rem">No complaints filed yet.</div>
+                  <div style="font-size:.78rem;margin-top:.3rem;opacity:.6">Upload a photo above to get started!</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section class="map-section" id="map">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:2rem;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <div class="section-label">Live Heatmap</div>
+        <div class="section-title">Issue Map — Belgaum</div>
+      </div>
+      <div style="display:flex;gap:.8rem;flex-wrap:wrap;">
+        <button class="btn-ghost filter-btn active" style="font-size:.78rem;padding:.5rem 1rem;" onclick="filterMapPins('all',this)">All Issues</button>
+        <button class="btn-ghost filter-btn" style="font-size:.78rem;padding:.5rem 1rem;border-color:rgba(255,79,43,.4);color:var(--accent2);" onclick="filterMapPins('high',this)">🔴 High Priority</button>
+        <button class="btn-ghost filter-btn" style="font-size:.78rem;padding:.5rem 1rem;border-color:rgba(255,216,74,.4);color:var(--accent3);" onclick="filterMapPins('medium',this)">🟡 Medium</button>
+        <button class="btn-ghost filter-btn" style="font-size:.78rem;padding:.5rem 1rem;" onclick="filterMapPins('low',this)">🟢 Resolved</button>
+      </div>
+    </div>
+    <div class="map-container" id="map-container">
+      <div class="map-placeholder" id="map-placeholder">
+        <span style="font-size:2rem;">🗺️</span>
+        <span>Live Issue Map — Belagavi, Karnataka</span>
+        <span style="font-size:.75rem;opacity:.5">Reported issues appear as pins on the map</span>
+      </div>
+      <div id="map-pins"></div>
+      <div class="map-legend">
+        <div style="font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;color:var(--text);margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.1em;">Legend</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>High Priority</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent3)"></div>Medium Priority</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Low / Resolved</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="categories-section">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-label">Issue Types</div>
+    <div class="section-title">What Gets Reported</div>
+    <div class="section-sub" style="margin-bottom:2.5rem;">From critical infrastructure failures to quality-of-life problems.</div>
+    <div class="cats-grid" id="cats-grid">
+      <div class="cat-card">
+        <div class="cat-emoji">🕳️</div>
+        <div class="cat-name">Potholes & Roads</div>
+        <div class="cat-count" id="cat-roads">0 reports • HIGH priority</div>
+        <div class="cat-bar"><div class="cat-bar-fill fill-red" id="bar-roads" style="width:0%"></div></div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-emoji">♻️</div>
+        <div class="cat-name">Garbage & Waste</div>
+        <div class="cat-count" id="cat-waste">0 reports • MED priority</div>
+        <div class="cat-bar"><div class="cat-bar-fill fill-yellow" id="bar-waste" style="width:0%"></div></div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-emoji">💡</div>
+        <div class="cat-name">Street Lights</div>
+        <div class="cat-count" id="cat-lights">0 reports • MED priority</div>
+        <div class="cat-bar"><div class="cat-bar-fill fill-yellow" id="bar-lights" style="width:0%"></div></div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-emoji">🔓</div>
+        <div class="cat-name">Open Manholes</div>
+        <div class="cat-count" id="cat-manholes">0 reports • HIGH priority</div>
+        <div class="cat-bar"><div class="cat-bar-fill fill-red" id="bar-manholes" style="width:0%"></div></div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-emoji">💧</div>
+        <div class="cat-name">Water Leakage</div>
+        <div class="cat-count" id="cat-water">0 reports • HIGH priority</div>
+        <div class="cat-bar"><div class="cat-bar-fill fill-red" id="bar-water" style="width:0%"></div></div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-emoji">🚦</div>
+        <div class="cat-name">Traffic Signals</div>
+        <div class="cat-count" id="cat-traffic">0 reports • MED priority</div>
+        <div class="cat-bar"><div class="cat-bar-fill fill-yellow" id="bar-traffic" style="width:0%"></div></div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-emoji">🗑️</div>
+        <div class="cat-name">Illegal Dumping</div>
+        <div class="cat-count" id="cat-dumping">0 reports • MED priority</div>
+        <div class="cat-bar"><div class="cat-bar-fill fill-green" id="bar-dumping" style="width:0%"></div></div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-emoji">🎨</div>
+        <div class="cat-name">Graffiti & Damage</div>
+        <div class="cat-count" id="cat-graffiti">0 reports • LOW priority</div>
+        <div class="cat-bar"><div class="cat-bar-fill fill-blue" id="bar-graffiti" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REWARDS -->
+<section class="points-section" id="rewards">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="points-grid">
+      <div class="points-info">
+        <div class="section-label">Gamification</div>
+        <div class="section-title">Earn Points.<br>Build Your City.</div>
+        <p style="color:var(--muted);line-height:1.75;margin:1.5rem 0;">Every genuine complaint you file earns you Civic Points. Verified resolutions earn bonus points. The top reporters become civic heroes — recognized by the community and government alike.</p>
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+          <div style="display:flex;align-items:center;gap:1rem;background:var(--card);border:1px solid var(--border);padding:1rem;border-radius:4px;">
+            <div style="font-size:1.5rem;">📸</div>
+            <div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;">Report an Issue</div><div style="font-size:.8rem;color:var(--muted);">+10 Civic Points per verified report</div></div>
+            <div style="margin-left:auto;font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);">+10</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:1rem;background:var(--card);border:1px solid var(--border);padding:1rem;border-radius:4px;">
+            <div style="font-size:1.5rem;">✅</div>
+            <div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;">Issue Gets Resolved</div><div style="font-size:.8rem;color:var(--muted);">+25 bonus points when your report is fixed</div></div>
+            <div style="margin-left:auto;font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);">+25</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:1rem;background:var(--card);border:1px solid var(--border);padding:1rem;border-radius:4px;">
+            <div style="font-size:1.5rem;">🔥</div>
+            <div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;">Weekly Streak</div><div style="font-size:.8rem;color:var(--muted);">+50 bonus for 7-day reporting streak</div></div>
+            <div style="margin-left:auto;font-family:'Syne',sans-serif;font-weight:800;color:var(--accent3);">+50</div>
+          </div>
+        </div>
+        <div style="margin-top:1.5rem;background:var(--card);border:1px solid rgba(45,255,122,.2);border-radius:4px;padding:1.2rem;display:flex;align-items:center;gap:1.2rem;">
+          <div style="font-size:2rem;">🏅</div>
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:.88rem;">Your Civic Points</div>
+            <div style="font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--accent)" id="my-total-pts">0 pts</div>
+            <div style="font-size:.76rem;color:var(--muted)">Keep reporting to climb the leaderboard!</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="leaderboard">
+          <div class="lb-header">🏆 Top Citizens This Month</div>
+          <div id="leaderboard-body">
+            <div style="padding:2rem;text-align:center;color:var(--muted);font-size:.85rem;">
+              <div style="font-size:2rem;margin-bottom:.8rem;opacity:.3">🏆</div>
+              <div>No reports yet — be the first!</div>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:1rem;">
+          <button class="btn-ghost" style="font-size:.8rem;width:100%;" onclick="document.getElementById('my-complaints').scrollIntoView({behavior:'smooth'})">View My Complaints →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MY COMPLAINTS SECTION -->
+<section class="my-complaints-section" id="my-complaints">
+  <div style="max-width:1200px;margin:0 auto;">
+    <div class="section-label">Personal</div>
+    <div class="section-title">My Complaints</div>
+    <div class="section-sub" style="margin-bottom:2rem;">All the issues you've reported — track status, see points earned, and monitor resolutions.</div>
+    <div class="my-complaints-wrap">
+      <div class="my-topbar">
+        <div class="my-topbar-left">
+          <div class="my-title">📋 My Reported Issues</div>
+          <div class="my-badge-count" id="my-count-badge">0 Reports</div>
+        </div>
+        <div class="my-filter-btns">
+          <button class="filter-btn active" onclick="filterMyComplaints('all',this)">All</button>
+          <button class="filter-btn" onclick="filterMyComplaints('pending',this)">Pending</button>
+          <button class="filter-btn" onclick="filterMyComplaints('review',this)">In Review</button>
+          <button class="filter-btn" onclick="filterMyComplaints('resolved',this)">Resolved</button>
+        </div>
+      </div>
+      <div class="my-kpis" id="my-kpis">
+        <div class="my-kpi"><div class="my-kpi-val" id="my-total-count">0</div><div class="my-kpi-label">Total Filed</div></div>
+        <div class="my-kpi"><div class="my-kpi-val" style="color:var(--accent3)" id="my-pending-count">0</div><div class="my-kpi-label">Pending</div></div>
+        <div class="my-kpi"><div class="my-kpi-val" style="color:var(--accent2)" id="my-review-count">0</div><div class="my-kpi-label">In Review</div></div>
+        <div class="my-kpi"><div class="my-kpi-val" id="my-resolved-count">0</div><div class="my-kpi-label">Resolved</div></div>
+      </div>
+      <div id="my-complaints-body">
+        <div class="my-empty" id="my-empty-state">
+          <span class="my-empty-icon">📭</span>
+          <div class="my-empty-text">No complaints filed yet</div>
+          <div class="my-empty-sub">Upload a photo above to report your first civic issue and start earning points!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">FixMyArea AI</div>
+  <div class="footer-links">
+    <a href="#how">About</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#rewards">Rewards</a>
+    <a href="#my-complaints">My Complaints</a>
+    <a href="mailto:contact@fixmyarea.in">Contact</a>
+  </div>
+  <div class="footer-copy">© 2026 FixMyArea. Built for the people of Belagavi.</div>
+</footer>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="success-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('success-modal')">✕</button>
+    <div class="modal-icon">✅</div>
+    <div class="modal-title">Complaint Filed!</div>
+    <div class="modal-desc">Your complaint has been officially submitted and routed to the correct department. You earned <strong style="color:var(--accent)">+10 Civic Points!</strong></div>
+    <div class="modal-info" id="modal-detail">—</div>
+    <div class="modal-actions">
+      <button class="btn-primary" style="flex:1;" onclick="closeModal('success-modal');document.getElementById('my-complaints').scrollIntoView({behavior:'smooth'})">📋 VIEW MY COMPLAINTS</button>
+      <button class="btn-ghost" onclick="closeModal('success-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif">
+  <div class="notif-title" id="notif-title"></div>
+  <div class="notif-body" id="notif-body"></div>
+</div>
+<div class="pts-toast" id="pts-toast"></div>
+
+<script>
+/* ── STATE ── */
+localStorage.removeItem('fma_complaints');
+localStorage.removeItem('fma_points');
+let complaints = [];
+let myPoints = 0;
+let detectedIssue = null;
+let currentUploadedImageBase64 = null;
+
+/* ── CURSOR ── */
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX; my=e.clientY;
+  cursor.style.transform=`translate(${mx-6}px,${my-6}px)`;
+});
+(function animRing(){
+  rx+=(mx-rx-18)*0.12; ry+=(my-ry-18)*0.12;
+  ring.style.transform=`translate(${rx}px,${ry}px)`;
+  requestAnimationFrame(animRing);
+})();
+
+/* ── HELPERS ── */
+function saveComplaints(){ localStorage.setItem('fma_complaints', JSON.stringify(complaints)); }
+function savePoints(){ localStorage.setItem('fma_points', myPoints.toString()); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+function timeAgo(ts){
+  const diff = Date.now()-ts, m=Math.floor(diff/60000), h=Math.floor(m/60), d=Math.floor(h/24);
+  if(d>0) return d===1?'Yesterday':`${d} days ago`;
+  if(h>0) return `${h}h ago`;
+  if(m>0) return `${m}m ago`;
+  return 'Just now';
+}
+function formatDate(ts){
+  const d=new Date(ts);
+  return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+}
+function showNotif(title,body,type='success'){
+  const n=document.getElementById('notif');
+  document.getElementById('notif-title').textContent=title;
+  document.getElementById('notif-body').textContent=body;
+  n.className='notif notif-'+type+' show';
+  setTimeout(()=>n.classList.remove('show'),3800);
+}
+function showPtsToast(pts){
+  const t=document.getElementById('pts-toast');
+  t.textContent='🏅 +'+pts+' Civic Points!';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+/* ── DRAG & DROP ── */
+const zone = document.getElementById('upload-zone');
+zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag-over');});
+zone.addEventListener('dragleave',()=>zone.classList.remove('drag-over'));
+zone.addEventListener('drop',e=>{
+  e.preventDefault(); zone.classList.remove('drag-over');
+  const file=e.dataTransfer.files[0];
+  if(file&&file.type.startsWith('image/')){
+    const dt=new DataTransfer(); dt.items.add(file);
+    document.getElementById('file-input').files=dt.files;
+    handleUpload({target:{files:[file]}});
+  }
+});
+
+/* ── UPLOAD & AI ANALYSIS ── */
+function handleUpload(e){
+  const file=e.target.files[0];
+  if(!file) return;
+  if(file.size>10*1024*1024){ showNotif('File too large','Please upload an image under 10MB','error'); return; }
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const dataUrl=ev.target.result;
+    document.getElementById('preview-img').src=dataUrl;
+    document.getElementById('preview-container').style.display='block';
+    document.getElementById('ai-result').style.display='none';
+    document.getElementById('ai-error').style.display='none';
+    document.getElementById('submit-btn').classList.remove('visible');
+    document.getElementById('analyzing').classList.add('active');
+    // store base64 for API call
+    currentUploadedImageBase64=dataUrl.split(',')[1];
+    const mimeType=file.type||'image/jpeg';
+    analyzeWithClaude(currentUploadedImageBase64, mimeType);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzeWithClaude(base64Data, mimeType){
+  const prompt=`You are an AI system for FixMyArea, a civic complaint platform in Belagavi, Karnataka, India. 
+Analyze this image and detect if there is a civic/public infrastructure problem.
+
+Respond ONLY in this exact JSON format (no markdown, no extra text):
+{
+  "detected": true/false,
+  "issueType": "exact name of issue (e.g. Pothole, Garbage Overflow, Broken Street Light, Open Manhole, Water Leakage, Road Crack, Illegal Dumping, Graffiti, Traffic Signal Fault, Tree Fall, Flooded Road, Damaged Footpath, or other civic issue)",
+  "emoji": "single relevant emoji",
+  "priority": "HIGH" or "MEDIUM" or "LOW",
+  "priorityClass": "high" or "medium" or "low",
+  "department": "relevant department (PWD — Roads Department, BESCOM — Power Department, BBMP — Solid Waste Management, BWSSB — Water Supply Board, Traffic Police, BBMP — Parks & Trees, or other)",
+  "confidence": "percentage like 94%",
+  "complaintText": "a formal 2-sentence official complaint letter text describing the issue detected, suitable for filing with the government department",
+  "categoryKey": "one of: roads, waste, lights, manholes, water, traffic, dumping, graffiti, other"
+}
+
+If no civic issue is detected (e.g. it's a selfie, food photo, etc.), set detected to false and provide appropriate values.`;
+
+  try{
+    const response=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{
+          role:'user',
+          content:[
+            {type:'image',source:{type:'base64',media_type:mimeType,data:base64Data}},
+            {type:'text',text:prompt}
+          ]
+        }]
+      })
+    });
+    if(!response.ok){
+      const err=await response.json();
+      throw new Error(err.error?.message||'API error '+response.status);
+    }
+    const data=await response.json();
+    const text=data.content.map(i=>i.text||'').join('');
+    let parsed;
+    try{
+      const clean=text.replace(/```json|```/g,'').trim();
+      parsed=JSON.parse(clean);
+    }catch{
+      throw new Error('Could not parse AI response');
+    }
+    document.getElementById('analyzing').classList.remove('active');
+    renderResult(parsed);
+  }catch(err){
+    document.getElementById('analyzing').classList.remove('active');
+    document.getElementById('ai-error').style.display='block';
+    document.getElementById('ai-error-msg').textContent='AI analysis failed: '+err.message+'. Please try again.';
+    showNotif('Analysis Failed',err.message,'error');
+    console.error(err);
+  }
+}
+
+function renderResult(issue){
+  detectedIssue=issue;
+  if(!issue.detected){
+    document.getElementById('ai-error').style.display='block';
+    document.getElementById('ai-error-msg').textContent='No civic issue detected in this image. Please upload a photo of a public infrastructure problem (pothole, garbage, broken light, etc.)';
+    return;
+  }
+  const chip=document.getElementById('priority-chip');
+  chip.className='result-chip '+issue.priorityClass;
+  chip.textContent=(issue.priority==='HIGH'?'▲ ':'● ')+issue.priority;
+  document.getElementById('issue-type').textContent=issue.emoji+' '+issue.issueType;
+  document.getElementById('issue-location').textContent='Belagavi, Karnataka (GPS: 15.8497°N, 74.4977°E)';
+  document.getElementById('issue-dept').textContent=issue.department;
+  document.getElementById('issue-confidence').textContent=issue.confidence||'—';
+  document.getElementById('complaint-text').textContent='"'+issue.complaintText+'"';
+  document.getElementById('ai-result').style.display='block';
+  document.getElementById('submit-btn').classList.add('visible');
+  showNotif('Issue Detected!',issue.emoji+' '+issue.issueType+' — '+issue.priority+' Priority','success');
+}
+
+/* ── FILE COMPLAINT ── */
+function fileComplaint(){
+  if(!detectedIssue||!detectedIssue.detected) return;
+  const ticket='FMA-2026-'+Math.floor(10000+Math.random()*89999);
+  const now=Date.now();
+  const complaint={
+    id:ticket,
+    issueType:detectedIssue.issueType,
+    emoji:detectedIssue.emoji,
+    priority:detectedIssue.priority,
+    priorityClass:detectedIssue.priorityClass,
+    department:detectedIssue.department,
+    complaintText:detectedIssue.complaintText,
+    categoryKey:detectedIssue.categoryKey||'other',
+    location:'Belagavi, Karnataka',
+    status:'pending',
+    timestamp:now,
+    points:10,
+    imageBase64:currentUploadedImageBase64
+  };
+  complaints.unshift(complaint);
+  saveComplaints();
+  myPoints+=10;
+  savePoints();
+
+  // Show modal
+  document.getElementById('modal-detail').innerHTML=
+    `<strong>Issue:</strong> ${complaint.emoji} ${complaint.issueType}<br/>
+     <strong>Ticket ID:</strong> <span style="color:var(--accent)">${ticket}</span><br/>
+     <strong>Department:</strong> ${complaint.department}<br/>
+     <strong>Priority:</strong> ${complaint.priority}<br/>
+     <strong>Expected Response:</strong> ${complaint.priorityClass==='high'?'24–48':'48–72'} hours<br/>
+     <strong>Points Earned:</strong> <span style="color:var(--accent)">+10 Civic Points</span><br/>
+     <strong>Status:</strong> <span style="color:var(--accent3)">Pending ●</span>`;
+  document.getElementById('success-modal').classList.add('show');
+  showPtsToast(10);
+
+  // Reset upload area
+  detectedIssue=null;
+  currentUploadedImageBase64=null;
+  document.getElementById('preview-container').style.display='none';
+  document.getElementById('ai-result').style.display='none';
+  document.getElementById('submit-btn').classList.remove('visible');
+  document.getElementById('file-input').value='';
+
+  // Refresh all views
+  refreshDashboard();
+  refreshMyComplaints();
+  refreshStats();
+  refreshCategories();
+  refreshLeaderboard();
+  addMapPin(complaint);
+}
+
+/* ── DASHBOARD REFRESH ── */
+function refreshDashboard(){
+  const total=complaints.length;
+  const pending=complaints.filter(c=>c.status==='pending').length;
+  const review=complaints.filter(c=>c.status==='review').length;
+  const resolved=complaints.filter(c=>c.status==='resolved').length;
+  document.getElementById('kpi-total').textContent=total;
+  document.getElementById('kpi-pending').textContent=pending+review;
+  document.getElementById('kpi-resolved').textContent=resolved;
+  document.getElementById('kpi-total-sub').textContent=total>0?`↑ ${total} total filed`:'No complaints yet';
+  document.getElementById('kpi-pending-sub').textContent=(pending+review)>0?`${pending+review} awaiting action`:'Start reporting issues';
+  const rate=total>0?Math.round((resolved/total)*100):0;
+  document.getElementById('kpi-resolved-sub').textContent=`${rate}% resolution rate`;
+  document.getElementById('dash-last-updated').textContent=total>0?'Live • Updated just now':'Live • No complaints yet';
+  renderComplaintsTable(complaints);
+}
+
+function renderComplaintsTable(list){
+  const tbody=document.getElementById('complaints-tbody');
+  if(list.length===0){
+    tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;padding:3rem;color:var(--muted);">
+      <div style="font-size:2rem;margin-bottom:.8rem;opacity:.3">📋</div>
+      <div style="font-size:.88rem">No complaints match this filter.</div>
+    </td></tr>`;
+    return;
+  }
+  tbody.innerHTML=list.map(c=>`
+    <tr>
+      <td>${c.emoji} ${c.issueType}</td>
+      <td style="color:var(--muted)">${c.location}</td>
+      <td><span class="priority-badge p-${c.priorityClass==='high'?'high':c.priorityClass==='medium'?'med':'low'}">${c.priority==='HIGH'?'▲ HIGH':c.priority==='MEDIUM'?'● MED':'▼ LOW'}</span></td>
+      <td style="color:var(--muted);font-size:.78rem">${c.department}</td>
+      <td><span class="status-pill ${c.status==='pending'?'pill-pending':c.status==='review'?'pill-review':'pill-resolved'}">${c.status.toUpperCase()}</span></td>
+      <td style="color:var(--muted)">${timeAgo(c.timestamp)}</td>
+    </tr>
+  `).join('');
+}
+
+function switchDashView(filter, el){
+  document.querySelectorAll('.dash-sidebar .dash-nav-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  let list=complaints;
+  if(filter==='high') list=complaints.filter(c=>c.priorityClass==='high');
+  else if(filter==='pending') list=complaints.filter(c=>c.status==='pending'||c.status==='review');
+  else if(filter==='resolved') list=complaints.filter(c=>c.status==='resolved');
+  else if(filter==='pwd') list=complaints.filter(c=>c.department.includes('PWD')||c.department.includes('Roads'));
+  else if(filter==='bescom') list=complaints.filter(c=>c.department.includes('BESCOM')||c.department.includes('Power'));
+  else if(filter==='bbmp') list=complaints.filter(c=>c.department.includes('BBMP'));
+  else if(filter==='bwssb') list=complaints.filter(c=>c.department.includes('BWSSB'));
+  renderComplaintsTable(list);
+}
+
+/* ── MY COMPLAINTS ── */
+let myFilter='all';
+function refreshMyComplaints(){
+  const total=complaints.length;
+  const pending=complaints.filter(c=>c.status==='pending').length;
+  const review=complaints.filter(c=>c.status==='review').length;
+  const resolved=complaints.filter(c=>c.status==='resolved').length;
+  document.getElementById('my-count-badge').textContent=total+' Report'+(total!==1?'s':'');
+  document.getElementById('my-total-count').textContent=total;
+  document.getElementById('my-pending-count').textContent=pending;
+  document.getElementById('my-review-count').textContent=review;
+  document.getElementById('my-resolved-count').textContent=resolved;
+  document.getElementById('my-total-pts').textContent=myPoints+' pts';
+  renderMyComplaints();
+}
+function filterMyComplaints(f,el){
+  myFilter=f;
+  document.querySelectorAll('.my-filter-btns .filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderMyComplaints();
+}
+function renderMyComplaints(){
+  let list=complaints;
+  if(myFilter==='pending') list=complaints.filter(c=>c.status==='pending');
+  else if(myFilter==='review') list=complaints.filter(c=>c.status==='review');
+  else if(myFilter==='resolved') list=complaints.filter(c=>c.status==='resolved');
+  const empty=document.getElementById('my-empty-state');
+  const body=document.getElementById('my-complaints-body');
+  if(list.length===0){
+    body.innerHTML='';
+    const emptyEl=document.createElement('div');
+    emptyEl.className='my-empty';
+    emptyEl.id='my-empty-state';
+    emptyEl.innerHTML=`<span class="my-empty-icon">📭</span>
+      <div class="my-empty-text">${myFilter==='all'?'No complaints filed yet':'No '+myFilter+' complaints'}</div>
+      <div class="my-empty-sub">${myFilter==='all'?'Upload a photo above to report your first civic issue!':'Change filter to see other complaints.'}</div>`;
+    body.appendChild(emptyEl);
+    return;
+  }
+  body.innerHTML=list.map(c=>`
+    <div class="my-complaint-row" data-id="${c.id}">
+      <div class="my-complaint-emoji">${c.emoji}</div>
+      <div class="my-complaint-info">
+        <div class="my-complaint-type">${c.issueType}</div>
+        <div class="my-complaint-meta">${c.department} • ${c.location} • ${formatDate(c.timestamp)}</div>
+        <div class="my-complaint-ticket">${c.id} — <span class="priority-badge p-${c.priorityClass==='high'?'high':c.priorityClass==='medium'?'med':'low'}">${c.priority}</span></div>
+      </div>
+      <span class="status-pill ${c.status==='pending'?'pill-pending':c.status==='review'?'pill-review':'pill-resolved'}" style="cursor:none;user-select:none;" onclick="cycleStatus('${c.id}',this)" title="Click to update status">${c.status.toUpperCase()}</span>
+      <div class="my-pts-earned">+${c.points} pts</div>
+    </div>
+  `).join('');
+}
+
+function cycleStatus(id, el){
+  const c=complaints.find(x=>x.id===id);
+  if(!c) return;
+  const next={pending:'review',review:'resolved',resolved:'pending'};
+  c.status=next[c.status];
+  if(c.status==='resolved'&&c.points===10){
+    c.points+=25; myPoints+=25; savePoints();
+    showPtsToast(25);
+    showNotif('Issue Resolved! 🎉','+25 bonus points for your resolved complaint','success');
+  }
+  saveComplaints();
+  refreshDashboard();
+  refreshMyComplaints();
+  refreshStats();
+  refreshLeaderboard();
+}
+
+/* ── MAP ── */
+function addMapPin(c){
+  const container=document.getElementById('map-pins');
+  document.getElementById('map-placeholder').style.display='none';
+  const pin=document.createElement('div');
+  const top=20+Math.random()*60+'%';
+  const left=15+Math.random()*70+'%';
+  const cls=c.priorityClass==='high'?'pin-red':c.priorityClass==='medium'?'pin-yellow':'pin-green';
+  pin.className=`map-pin ${cls}`;
+  pin.style.cssText=`top:${top};left:${left};z-index:10;animation-delay:${Math.random()}s`;
+  pin.textContent=c.emoji;
+  pin.title=`${c.issueType} — ${c.priority}`;
+  pin.dataset.priority=c.priorityClass;
+  pin.onclick=()=>showNotif(c.emoji+' '+c.issueType,'📍 '+c.location+' | '+c.department,'info');
+  container.appendChild(pin);
+}
+
+function filterMapPins(f,el){
+  document.querySelectorAll('.map-section .filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#map-pins .map-pin').forEach(p=>{
+    if(f==='all') p.style.display='flex';
+    else if(f==='high') p.style.display=p.dataset.priority==='high'?'flex':'none';
+    else if(f==='medium') p.style.display=p.dataset.priority==='medium'?'flex':'none';
+    else if(f==='low') p.style.display=p.dataset.priority==='low'?'flex':'none';
+  });
+}
+
+/* ── STATS ── */
+function refreshStats(){
+  const total=complaints.length;
+  const resolved=complaints.filter(c=>c.status==='resolved').length;
+  const rate=total>0?Math.round((resolved/total)*100):0;
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-rate').innerHTML=rate+'<span>%</span>';
+}
+
+/* ── CATEGORIES ── */
+function refreshCategories(){
+  const total=complaints.length||1;
+  const catMap={roads:0,waste:0,lights:0,manholes:0,water:0,traffic:0,dumping:0,graffiti:0,other:0};
+  complaints.forEach(c=>{ if(c.categoryKey in catMap) catMap[c.categoryKey]++; else catMap.other++; });
+  const keys=['roads','waste','lights','manholes','water','traffic','dumping','graffiti'];
+  const labels={roads:'HIGH',waste:'MED',lights:'MED',manholes:'HIGH',water:'HIGH',traffic:'MED',dumping:'MED',graffiti:'LOW'};
+  keys.forEach(k=>{
+    const el=document.getElementById('cat-'+k);
+    const bar=document.getElementById('bar-'+k);
+    if(el) el.textContent=catMap[k]+' report'+(catMap[k]!==1?'s':'')+' • '+labels[k]+' priority';
+    if(bar){ const pct=Math.min(100,Math.round((catMap[k]/Math.max(...Object.values(catMap),1))*100)); bar.style.width=pct+'%'; }
+  });
+}
+
+/* ── LEADERBOARD (single user demo) ── */
+function refreshLeaderboard(){
+  if(complaints.length===0){
+    document.getElementById('leaderboard-body').innerHTML=`<div style="padding:2rem;text-align:center;color:var(--muted);font-size:.85rem;"><div style="font-size:2rem;margin-bottom:.8rem;opacity:.3">🏆</div><div>No reports yet — be the first!</div></div>`;
+    return;
+  }
+  const rows=[
+    {rank:'gold',rankN:1,avatar:'👤',name:'You (Local Citizen)',area:'Belagavi, Karnataka',pts:myPoints}
+  ];
+  document.getElementById('leaderboard-body').innerHTML=rows.map(r=>`
+    <div class="lb-row">
+      <div class="lb-rank ${r.rank}">${r.rankN}</div>
+      <div class="lb-avatar">${r.avatar}</div>
+      <div class="lb-info"><div class="lb-name">${r.name}</div><div class="lb-area">${r.area}</div></div>
+      <div class="lb-pts">${r.pts} pts</div>
+    </div>
+  `).join('');
+}
+
+/* ── RESTORE STATE ON LOAD ── */
+function restoreState(){
+  refreshDashboard();
+  refreshMyComplaints();
+  refreshStats();
+  refreshCategories();
+  refreshLeaderboard();
+  // Restore map pins
+  complaints.forEach(c=>addMapPin(c));
+  if(complaints.length>0) document.getElementById('map-placeholder').style.display='none';
+}
+
+/* ── INTERSECTION OBSERVER ── */
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ e.target.style.opacity='1'; e.target.style.transform='translateY(0)'; } });
+},{threshold:.1});
+document.querySelectorAll('.step-card,.feature-card,.cat-card,.kpi-card,.my-complaint-row').forEach(el=>{
+  el.style.opacity='0'; el.style.transform='translateY(20px)'; el.style.transition='opacity .5s ease,transform .5s ease';
+  observer.observe(el);
+});
+
+/* ── INIT ── */
+restoreState();
+</script>
+</body>
+</html>
